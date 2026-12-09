@@ -1,0 +1,16 @@
+@host = http://localhost:5080
+
+### Створити склад
+POST {{host}}/api/warehouses
+Content-Type: application/json
+
+{ "name": "Склад Київ" }
+
+### Створити товар
+POST {{host}}/api/products
+Content-Type: application/json
+
+{ "sku": "LAP-001", "name": "Ноутбук", "minimumStock": 5 }
+
+### Список товарів
+GET {{host}}/api/products
