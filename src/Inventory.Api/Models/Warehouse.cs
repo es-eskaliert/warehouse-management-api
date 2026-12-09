@@ -1,0 +1,9 @@
+namespace Inventory.Api.Models;
+
+/// <summary>Склад.</summary>
+public class Warehouse
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    public string Name { get; set; } = string.Empty;
+}
