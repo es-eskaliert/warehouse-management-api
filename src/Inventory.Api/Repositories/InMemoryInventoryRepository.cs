@@ -22,6 +22,9 @@ public class InMemoryInventoryRepository : IInventoryRepository
 
     public IReadOnlyList<Product> GetProducts() => _products.Values.OrderBy(p => p.Sku).ToList();
 
+    /// <summary>Об'єкти в пам'яті змінюються за посиланням, окреме збереження не потрібне.</summary>
+    public void UpdateProduct(Product product) => _products[product.Id] = product;
+
     public void AddWarehouse(Warehouse warehouse) => _warehouses[warehouse.Id] = warehouse;
 
     public Warehouse? GetWarehouse(Guid id) => _warehouses.GetValueOrDefault(id);
@@ -56,5 +59,10 @@ public class InMemoryInventoryRepository : IInventoryRepository
     public IReadOnlyList<ReplenishmentRequest> GetReplenishmentRequests()
     {
         lock (_sync) return _requests.ToList();
+    }
+
+    public void UpdateReplenishmentRequest(ReplenishmentRequest request)
+    {
+        // Запит у списку той самий об'єкт, зміни вже застосовано.
     }
 }

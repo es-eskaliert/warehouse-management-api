@@ -9,6 +9,7 @@ public interface IInventoryRepository
     Product? GetProduct(Guid id);
     Product? GetProductBySku(string sku);
     IReadOnlyList<Product> GetProducts();
+    void UpdateProduct(Product product);
 
     void AddWarehouse(Warehouse warehouse);
     Warehouse? GetWarehouse(Guid id);
@@ -23,4 +24,5 @@ public interface IInventoryRepository
 
     void AddReplenishmentRequest(ReplenishmentRequest request);
     IReadOnlyList<ReplenishmentRequest> GetReplenishmentRequests();
+    void UpdateReplenishmentRequest(ReplenishmentRequest request);
 }

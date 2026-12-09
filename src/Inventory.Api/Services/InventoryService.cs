@@ -123,7 +123,9 @@ public class InventoryService : IInventoryService
     public void SetMinimumStock(Guid productId, int minimumStock)
     {
         RequireNonNegative(minimumStock, nameof(minimumStock));
-        GetProduct(productId).MinimumStock = minimumStock;
+        var product = GetProduct(productId);
+        product.MinimumStock = minimumStock;
+        _repository.UpdateProduct(product);
     }
 
     public IReadOnlyList<ReplenishmentRequest> GetReplenishmentRequests(bool openOnly = false) =>

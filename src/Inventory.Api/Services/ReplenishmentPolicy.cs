@@ -44,6 +44,7 @@ public class ReplenishmentPolicy
         {
             request.Status = ReplenishmentStatus.Fulfilled;
             request.FulfilledAt = _time.GetUtcNow();
+            _repository.UpdateReplenishmentRequest(request);
         }
     }
 }
