@@ -57,3 +57,41 @@ dotnet test                                  # модульні тести
 1. `test: ... [TDD RED]`: тести і заглушка сервісу, тести падають;
 2. `feat: ... [TDD GREEN]`: мінімальна реалізація, усі тести проходять;
 3. `refactor: ... [TDD REFACTOR]`: винесено `ReplenishmentPolicy`, прибрано дублювання, тести зелені.
+
+---
+
+# ЛР №3: Docker Compose (API + PostgreSQL + pgAdmin)
+
+## Компоненти
+| Сервіс | Образ | Порт на хості | Призначення |
+|---|---|---|---|
+| `api` | збирається з `src/Inventory.Api/Dockerfile` | `${API_PORT}` (8080) | Web API з ЛР2, працює з PostgreSQL через EF Core |
+| `db` | `postgres:17-alpine` | не публікується | база даних, дані у volume `pgdata` |
+| `pgadmin` | `dpage/pgadmin4` | `${PGADMIN_PORT}` (5050) | адміністрування БД, сервер «Warehouse DB» додано заздалегідь |
+
+Усі сервіси в одній bridge-мережі `backend`; API звертається до бази за ім'ям сервісу `db`.
+Порт PostgreSQL назовні не відкритий: доступ до нього мають лише контейнери мережі.
+
+## Налаштування
+Паролі та параметри підключення задаються у `.env` (шаблон — `.env.example`, сам `.env` у git не потрапляє):
+```bash
+cp .env.example .env    # Windows: copy .env.example .env
+```
+
+## Запуск
+```bash
+docker compose up -d --build
+docker compose ps
+```
+- Swagger: http://localhost:8080/swagger
+- Стан: http://localhost:8080/health
+- pgAdmin: http://localhost:5050 (сервер «Warehouse DB», пароль — `POSTGRES_PASSWORD` з `.env`)
+
+## Перевірка збереження даних
+```bash
+# створити склад і товар через Swagger, потім:
+docker compose down          # контейнери видаляються, volume залишається
+docker compose up -d
+# GET /api/products повертає ті самі дані
+docker compose down -v       # лише так дані видаляються разом із volume
+```
