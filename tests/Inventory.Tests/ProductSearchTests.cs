@@ -66,4 +66,14 @@ public class ProductSearchTests
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<Product>>(ok.Value));
     }
+
+    [Fact]
+    public void GetAll_WithSearch_PassesTextToService()
+    {
+        var result = new ProductsController(_service).GetAll(" lap-0 ");
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var products = Assert.IsAssignableFrom<IReadOnlyList<Product>>(ok.Value);
+        Assert.Equal("LAP-001", Assert.Single(products).Sku);
+    }
 }

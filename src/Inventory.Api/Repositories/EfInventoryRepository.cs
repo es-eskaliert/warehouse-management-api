@@ -29,7 +29,8 @@ public class EfInventoryRepository : IInventoryRepository
 
     public IReadOnlyList<Product> SearchProducts(string text)
     {
-        var normalized = text.ToLower();
+        // Регістр параметра не має залежати від культури сервера
+        var normalized = text.ToLowerInvariant();
         return _db.Products
             .Where(p => p.Sku.ToLower().Contains(normalized) || p.Name.ToLower().Contains(normalized))
             .OrderBy(p => p.Sku)
