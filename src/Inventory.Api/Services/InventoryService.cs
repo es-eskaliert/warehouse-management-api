@@ -42,6 +42,9 @@ public class InventoryService : IInventoryService
 
     public IReadOnlyList<Product> GetProducts() => _repository.GetProducts();
 
+    public IReadOnlyList<Product> SearchProducts(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? GetProducts() : _repository.SearchProducts(text.Trim());
+
     public Warehouse CreateWarehouse(string name)
     {
         var warehouse = new Warehouse { Name = RequireText(name, nameof(name), "Назва складу не може бути порожньою.") };

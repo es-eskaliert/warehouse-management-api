@@ -9,6 +9,9 @@ public interface IInventoryRepository
     Product? GetProduct(Guid id);
     Product? GetProductBySku(string sku);
     IReadOnlyList<Product> GetProducts();
+
+    /// <summary>Товари, артикул або назва яких містить текст (без урахування регістру), за артикулом.</summary>
+    IReadOnlyList<Product> SearchProducts(string text);
     void UpdateProduct(Product product);
 
     void AddWarehouse(Warehouse warehouse);

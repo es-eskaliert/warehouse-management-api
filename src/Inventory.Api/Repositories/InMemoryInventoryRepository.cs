@@ -22,6 +22,13 @@ public class InMemoryInventoryRepository : IInventoryRepository
 
     public IReadOnlyList<Product> GetProducts() => _products.Values.OrderBy(p => p.Sku).ToList();
 
+    public IReadOnlyList<Product> SearchProducts(string text) =>
+        _products.Values
+            .Where(p => p.Sku.Contains(text, StringComparison.OrdinalIgnoreCase)
+                     || p.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Sku)
+            .ToList();
+
     /// <summary>Об'єкти в пам'яті змінюються за посиланням, окреме збереження не потрібне.</summary>
     public void UpdateProduct(Product product) => _products[product.Id] = product;
 

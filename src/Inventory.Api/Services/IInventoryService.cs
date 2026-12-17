@@ -12,6 +12,9 @@ public interface IInventoryService
     Product CreateProduct(string sku, string name, int minimumStock = 0);
     Product GetProduct(Guid productId);
     IReadOnlyList<Product> GetProducts();
+
+    /// <summary>Пошук товарів за частиною артикулу або назви. Порожній текст повертає всі товари.</summary>
+    IReadOnlyList<Product> SearchProducts(string? text);
     Warehouse CreateWarehouse(string name);
     IReadOnlyList<Warehouse> GetWarehouses();
 
