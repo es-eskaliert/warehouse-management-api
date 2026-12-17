@@ -1,0 +1,69 @@
+# ЛР4: коментар і зміна статусу User Story в Jira за подіями Pull Request.
+# Ключ задачі (напр. FIR-12) береться з назви PR або назви гілки.
+# Потрібні секрети репозиторію: JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN.
+name: Jira sync
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  jira:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and transition Jira issue
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          ACTION: ${{ github.event.action }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${JIRA_API_TOKEN:-}" ] || [ -z "${JIRA_BASE_URL:-}" ]; then
+            echo "::warning::Секрети Jira не задані — крок пропущено"; exit 0
+          fi
+          if [ "$ACTION" = "closed" ] && [ "$MERGED" != "true" ]; then
+            echo "PR закрито без злиття — Jira не змінюємо"; exit 0
+          fi
+
+          KEY=$(printf '%s %s' "$PR_TITLE" "$PR_BRANCH" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -n1 || true)
+          if [ -z "$KEY" ]; then
+            echo "::warning::У назві PR або гілки немає ключа Jira (напр. FIR-12)"; exit 0
+          fi
+          BASE="${JIRA_BASE_URL%/}"
+          IMAGE="ghcr.io/$(echo "$REPO" | tr '[:upper:]' '[:lower:]'):latest"
+
+          if [ "$ACTION" = "closed" ]; then
+            TEXT="Pull Request #$PR_NUMBER злито в main: $PR_URL . GitHub Actions публікує Docker image: $IMAGE"
+            TARGETS="Verification|Done"
+          else
+            TEXT="Відкрито Pull Request #$PR_NUMBER: $PR_URL (AI Code Review і CI запущено автоматично)"
+            TARGETS="Code Review"
+          fi
+
+          api() { curl -sS -u "$JIRA_USER_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" "$@"; }
+
+          echo "Коментар у $KEY"
+          jq -n --arg b "$TEXT" '{body: $b}' | api --fail-with-body -X POST "$BASE/rest/api/2/issue/$KEY/comment" -d @- > /dev/null
+
+          IFS='|' read -ra STEPS <<< "$TARGETS"
+          for T in "${STEPS[@]}"; do
+            ID=$(api "$BASE/rest/api/2/issue/$KEY/transitions" \
+              | jq -r --arg n "$T" '.transitions[] | select((.name|ascii_downcase)==($n|ascii_downcase) or (.to.name|ascii_downcase)==($n|ascii_downcase)) | .id' \
+              | head -n1)
+            if [ -n "$ID" ]; then
+              jq -n --arg id "$ID" '{transition: {id: $id}}' | api --fail-with-body -X POST "$BASE/rest/api/2/issue/$KEY/transitions" -d @- > /dev/null
+              echo "$KEY → $T"
+            else
+              echo "Перехід «$T» зараз недоступний для $KEY — пропускаю"
+            fi
+          done

@@ -95,3 +95,23 @@ docker compose up -d
 # GET /api/products повертає ті самі дані
 docker compose down -v       # лише так дані видаляються разом із volume
 ```
+
+---
+
+# ЛР №4: Copilot Agent, MCP і GitHub Actions
+
+| Що | Де |
+|---|---|
+| MCP-сервери для Copilot (Jira, GitHub) | `.vscode/mcp.json` |
+| Правила для агента і AI code review | `.github/copilot-instructions.md` |
+| Шаблон Pull Request з посиланням на Jira | `.github/pull_request_template.md` |
+| CI на кожен PR: build, test, docker build | `.github/workflows/ci.yml` |
+| Публікація образу в GHCR після злиття в main | `.github/workflows/publish.yml` |
+| Коментар і статус Story в Jira за подіями PR | `.github/workflows/jira-sync.yml` |
+| Текст Story для Jira | `docs/lr4/JIRA_STORY.md` |
+| Запити до Copilot Agent | `docs/lr4/COPILOT_PROMPTS.md` |
+
+Секрети репозиторію для `jira-sync.yml`: `JIRA_BASE_URL` (напр. `https://name.atlassian.net`),
+`JIRA_USER_EMAIL`, `JIRA_API_TOKEN` (https://id.atlassian.com/manage-profile/security/api-tokens).
+
+Образ після злиття: `docker pull ghcr.io/<owner>/<repo>:latest`.
