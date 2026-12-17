@@ -1,6 +1,6 @@
 ## Jira
 <!-- Обов'язково: ключ і посилання на User Story -->
-Story: FIR-XX — https://<ваш-сайт>.atlassian.net/browse/FIR-XX
+Story: FIR-XX — https://ta43-2026-team-6.atlassian.net/browse/FIR-XX
 
 ## Що зроблено
 -

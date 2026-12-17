@@ -111,7 +111,7 @@ docker compose down -v       # лише так дані видаляються �
 | Текст Story для Jira | `docs/lr4/JIRA_STORY.md` |
 | Запити до Copilot Agent | `docs/lr4/COPILOT_PROMPTS.md` |
 
-Секрети репозиторію для `jira-sync.yml`: `JIRA_BASE_URL` (напр. `https://name.atlassian.net`),
+Секрети репозиторію для `jira-sync.yml`: `JIRA_BASE_URL` (`https://ta43-2026-team-6.atlassian.net`),
 `JIRA_USER_EMAIL`, `JIRA_API_TOKEN` (https://id.atlassian.com/manage-profile/security/api-tokens).
 
 Образ після злиття: `docker pull ghcr.io/<owner>/<repo>:latest`.

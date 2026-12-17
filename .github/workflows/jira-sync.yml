@@ -28,6 +28,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # ID статусів проєкту FIR: назви в API залежать від мови профілю («Готово» замість Done)
+          IN_PROGRESS=3; CODE_REVIEW=10073; VERIFICATION=10107; DONE=10040
           if [ -z "${JIRA_API_TOKEN:-}" ] || [ -z "${JIRA_BASE_URL:-}" ]; then
             echo "::warning::Секрети Jira не задані — крок пропущено"; exit 0
           fi
@@ -44,10 +46,10 @@ jobs:
 
           if [ "$ACTION" = "closed" ]; then
             TEXT="Pull Request #$PR_NUMBER злито в main: $PR_URL . GitHub Actions публікує Docker image: $IMAGE"
-            TARGETS="Verification|Done"
+            TARGETS="$IN_PROGRESS|$CODE_REVIEW|$VERIFICATION|$DONE"
           else
             TEXT="Відкрито Pull Request #$PR_NUMBER: $PR_URL (AI Code Review і CI запущено автоматично)"
-            TARGETS="Code Review"
+            TARGETS="$IN_PROGRESS|$CODE_REVIEW"
           fi
 
           api() { curl -sS -u "$JIRA_USER_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" "$@"; }
@@ -55,15 +57,22 @@ jobs:
           echo "Коментар у $KEY"
           jq -n --arg b "$TEXT" '{body: $b}' | api --fail-with-body -X POST "$BASE/rest/api/2/issue/$KEY/comment" -d @- > /dev/null
 
+          # Workflow дозволяє лише послідовні переходи, тому йдемо по кроках від поточного статусу
           IFS='|' read -ra STEPS <<< "$TARGETS"
-          for T in "${STEPS[@]}"; do
-            ID=$(api "$BASE/rest/api/2/issue/$KEY/transitions" \
-              | jq -r --arg n "$T" '.transitions[] | select((.name|ascii_downcase)==($n|ascii_downcase) or (.to.name|ascii_downcase)==($n|ascii_downcase)) | .id' \
-              | head -n1)
-            if [ -n "$ID" ]; then
-              jq -n --arg id "$ID" '{transition: {id: $id}}' | api --fail-with-body -X POST "$BASE/rest/api/2/issue/$KEY/transitions" -d @- > /dev/null
-              echo "$KEY → $T"
-            else
-              echo "Перехід «$T» зараз недоступний для $KEY — пропускаю"
+          CURRENT=$(api --fail-with-body "$BASE/rest/api/2/issue/$KEY?fields=status" | jq -r '.fields.status.id')
+          START=0
+          for i in "${!STEPS[@]}"; do
+            if [ "${STEPS[$i]}" = "$CURRENT" ]; then START=$((i + 1)); fi
+          done
+          if [ "$CURRENT" = "$DONE" ] || { [ "$ACTION" != "closed" ] && [ "$CURRENT" = "$VERIFICATION" ]; }; then
+            echo "$KEY уже далі за цільовий статус"; exit 0
+          fi
+          for T in "${STEPS[@]:$START}"; do
+            ID=$(api --fail-with-body "$BASE/rest/api/2/issue/$KEY/transitions" \
+              | jq -r --arg id "$T" '[.transitions[] | select(.to.id == $id) | .id][0] // empty')
+            if [ -z "$ID" ]; then
+              echo "::warning::Перехід до статусу $T недоступний для $KEY"; break
             fi
+            jq -n --arg id "$ID" '{transition: {id: $id}}' | api --fail-with-body -X POST "$BASE/rest/api/2/issue/$KEY/transitions" -d @- > /dev/null
+            echo "$KEY: статус $T"
           done
