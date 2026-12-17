@@ -14,9 +14,11 @@ public class ProductsController : ControllerBase
 
     public ProductsController(IInventoryService service) => _service = service;
 
-    /// <summary>Список усіх товарів.</summary>
+    /// <summary>Список товарів, за потреби відфільтрований за артикулом або назвою (FIR-35).</summary>
+    /// <param name="search">Частина артикулу або назви, регістр не враховується.</param>
     [HttpGet]
-    public ActionResult<IReadOnlyList<Product>> GetAll() => Ok(_service.GetProducts());
+    public ActionResult<IReadOnlyList<Product>> GetAll([FromQuery] string? search = null) =>
+        Ok(_service.SearchProducts(search));
 
     /// <summary>Товар за ідентифікатором.</summary>
     [HttpGet("{id:guid}")]

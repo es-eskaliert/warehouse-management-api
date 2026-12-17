@@ -39,6 +39,7 @@ dotnet test                                  # модульні тести
 | Метод | Шлях | Опис |
 |---|---|---|
 | GET/POST | `/api/products` | список / створення товару |
+| GET | `/api/products?search=<текст>` | пошук товарів за артикулом або назвою (FIR-35) |
 | GET | `/api/products/{id}` | товар |
 | PUT | `/api/products/{id}/minimum-stock` | мінімальний залишок |
 | GET | `/api/products/{id}/stock` | залишки по складах |

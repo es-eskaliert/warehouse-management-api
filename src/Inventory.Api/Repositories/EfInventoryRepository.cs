@@ -27,6 +27,15 @@ public class EfInventoryRepository : IInventoryRepository
 
     public IReadOnlyList<Product> GetProducts() => _db.Products.OrderBy(p => p.Sku).ToList();
 
+    public IReadOnlyList<Product> SearchProducts(string text)
+    {
+        var normalized = text.ToLower();
+        return _db.Products
+            .Where(p => p.Sku.ToLower().Contains(normalized) || p.Name.ToLower().Contains(normalized))
+            .OrderBy(p => p.Sku)
+            .ToList();
+    }
+
     public void UpdateProduct(Product product)
     {
         _db.Products.Update(product);
